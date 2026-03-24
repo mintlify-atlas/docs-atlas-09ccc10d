@@ -1,0 +1,180 @@
+---
+title: 'Authentication'
+description: 'How to authenticate API requests using bearer tokens, basic auth, cookies, and API keys in Mailman.'
+---
+
+Mailman does not have a dedicated authentication type — instead, authentication is handled through headers and variables, the same way Postman and raw HTTP clients work. This keeps request files portable and explicit.
+
+## Bearer token authentication
+
+Pass a bearer token via the `Authorization` header in your request file:
+
+```json requests/get-users.json
+{
+  "name": "Get Users",
+  "method": "GET",
+  "url": "{{baseUrl}}/users",
+  "headers": {
+    "Authorization": "Bearer {{API_KEY}}"
+  }
+}
+```
+
+The `{{API_KEY}}` placeholder is resolved at runtime from your environment or `.env` file.
+
+<Warning>
+Never hardcode tokens or secrets directly in request files. Use `{{variables}}` and store actual values in `.env` files, which should be excluded from version control.
+</Warning>
+
+## Storing tokens in .env files
+
+Create a `.env` file in your project root (the same directory as `config.json`) to store secrets:
+
+```bash .env
+API_KEY=your-secret-token
+```
+
+Mailman loads this file automatically when running requests. The value of `API_KEY` will be substituted wherever `{{API_KEY}}` appears.
+
+<Tip>
+Add `.env` to your `.gitignore` to prevent accidentally committing secrets to version control.
+</Tip>
+
+## Environment-specific tokens
+
+To use different tokens per environment, create environment-specific `.env` files:
+
+```bash .env.dev
+API_KEY=dev-token-abc123
+```
+
+```bash .env.prod
+API_KEY=prod-token-xyz789
+```
+
+Mailman loads `.env.<environment>` when you specify an environment with the `-e` flag:
+
+```bash
+mailman run requests/get-users.json -e prod
+```
+
+Only one `.env` file is loaded per run: the base `.env` when using the default environment, or `.env.<environment>` when you pass `-e` with a non-default environment. See [variable resolution priority](/guides/variable-interpolation#priority-chain) for the full order.
+
+## Runtime token override
+
+You can supply a token directly at runtime using the `-v` flag, without modifying any files:
+
+```bash
+mailman run requests/get-users.json -v API_KEY=my-token
+```
+
+This is the highest-priority override and is useful for one-off requests or CI pipelines.
+
+## Basic authentication
+
+HTTP Basic Auth requires a base64-encoded `username:password` string in the `Authorization` header:
+
+```json requests/basic-auth.json
+{
+  "name": "Basic Auth Request",
+  "method": "GET",
+  "url": "{{baseUrl}}/protected",
+  "headers": {
+    "Authorization": "Basic {{BASIC_AUTH_TOKEN}}"
+  }
+}
+```
+
+Generate the encoded value and store it in your `.env` file:
+
+```bash
+# Generate base64-encoded credentials
+echo -n 'username:password' | base64
+```
+
+```bash .env
+BASIC_AUTH_TOKEN=dXNlcm5hbWU6cGFzc3dvcmQ=
+```
+
+## Cookie-based authentication
+
+For session-based APIs, Mailman supports injecting cookies from named cookie groups defined in `config.json`.
+
+**Step 1.** Define cookie groups in your environment config:
+
+```json config.json
+{
+  "defaultEnvironment": "dev",
+  "environments": {
+    "dev": {
+      "variables": {
+        "baseUrl": "http://localhost:3000"
+      },
+      "cookies": [
+        {
+          "name": "user-session",
+          "cookies": {
+            "session_id": "abc123",
+            "csrf_token": "xyz789"
+          }
+        }
+      ]
+    }
+  }
+}
+```
+
+**Step 2.** Enable cookies in the request file by setting `"cookies": true`:
+
+```json requests/get-profile.json
+{
+  "name": "Get Profile",
+  "method": "GET",
+  "url": "{{baseUrl}}/profile",
+  "cookies": true
+}
+```
+
+When the request runs:
+
+- If a single cookie group is defined, it is used automatically.
+- If multiple cookie groups are defined, you are prompted to select one.
+
+The selected cookies are serialized and injected as a `Cookie` header (e.g., `session_id=abc123; csrf_token=xyz789`).
+
+## API key authentication
+
+### API key in a header
+
+Many APIs accept an API key in a custom header:
+
+```json
+{
+  "headers": {
+    "X-API-Key": "{{API_KEY}}"
+  }
+}
+```
+
+### API key as a query parameter
+
+Some APIs expect the key as a query parameter. Include it directly in the URL:
+
+```json
+{
+  "url": "{{baseUrl}}/data?api_key={{API_KEY}}"
+}
+```
+
+<Note>
+Query parameter authentication sends the key in plain text as part of the URL, which may appear in server logs. Header-based authentication is generally preferred when both options are available.
+</Note>
+
+## Best practices
+
+- Never hardcode secrets (tokens, passwords, API keys) in request files.
+- Use `{{variables}}` in request files and resolve them through `.env` files.
+- Add `.env` and `.env.*` to `.gitignore`.
+- Use environment-specific `.env` files (`.env.dev`, `.env.prod`) to keep credentials isolated per environment.
+- Use the `-v` flag for one-off overrides without modifying stored files.
+- Run `mailman view requests/your-request.json` to confirm headers are resolving correctly before executing.

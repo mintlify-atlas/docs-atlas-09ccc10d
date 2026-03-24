@@ -1,0 +1,229 @@
+---
+title: 'Variable interpolation'
+description: 'A deep-dive into the {{variable}} system: syntax, scope, priority chain, and how unresolved variables are handled at runtime.'
+---
+
+Mailman uses a `{{variableName}}` syntax to inject values into request URLs, headers, and body fields at runtime. This lets you write request files once and run them across different environments, credentials, and parameters without editing files.
+
+## Syntax
+
+Variables use double curly braces:
+
+```
+{{variableName}}
+```
+
+Variable names must contain only word characters (`\w+`) — letters, digits, and underscores. Spaces and special characters are not supported inside braces.
+
+```
+{{baseUrl}}       valid
+{{API_KEY}}       valid
+{{userId_123}}    valid
+{{base url}}      invalid
+{{api-key}}       invalid
+```
+
+## Where interpolation works
+
+Interpolation applies to any string value anywhere in the request file:
+
+| Field | Example |
+|---|---|
+| URL | `"url": "{{baseUrl}}/users/{{userId}}"` |
+| Headers | `"Authorization": "Bearer {{API_KEY}}"` |
+| Body string values | `"userId": "{{userId}}"` |
+| Nested body objects | Any string at any depth |
+
+Interpolation does **not** apply to JSON keys, only to string values.
+
+## Real examples
+
+### Base URL and path parameters
+
+```json
+{
+  "name": "Get User",
+  "method": "GET",
+  "url": "{{baseUrl}}/users/{{userId}}"
+}
+```
+
+`baseUrl` is typically defined per environment in `config.json`. `userId` can come from `defaultValues`, a `.env` file, or a runtime `-v` flag.
+
+### Authentication header
+
+```json
+{
+  "headers": {
+    "Authorization": "Bearer {{API_KEY}}",
+    "X-Tenant-ID": "{{tenantId}}"
+  }
+}
+```
+
+### Request body with variables
+
+```json
+{
+  "method": "POST",
+  "url": "{{baseUrl}}/users",
+  "headers": {
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "userId": "{{userId}}",
+    "name": "{{name}}",
+    "role": "{{role}}"
+  }
+}
+```
+
+Variables in nested body objects are resolved recursively — every string value at every depth is interpolated.
+
+## Priority chain
+
+When the same variable name is defined in multiple places, Mailman uses this priority order (highest to lowest):
+
+1. **`-v` runtime flags** — passed directly to the command
+2. **`.env` or `.env.<environment>` file** — one file is loaded depending on the active environment (see [Environments](/configuration/environments#environment-files))
+3. **`defaultValues` in the request file** — per-request defaults
+4. **`variables` in `config.json` environment** — base environment config
+
+### Example: tracing priority
+
+Given this setup:
+
+```json config.json
+{
+  "environments": {
+    "dev": {
+      "variables": {
+        "baseUrl": "http://localhost:3000",
+        "limit": "5"
+      }
+    }
+  }
+}
+```
+
+```json requests/list-users.json
+{
+  "url": "{{baseUrl}}/users?limit={{limit}}",
+  "defaultValues": {
+    "limit": "10"
+  }
+}
+```
+
+```bash .env
+limit=20
+```
+
+Running:
+
+```bash
+mailman run requests/list-users.json
+# limit resolves to 20 (from .env, beats defaultValues and config.json)
+
+mailman run requests/list-users.json -v limit=50
+# limit resolves to 50 (runtime flag beats everything)
+```
+
+## Using defaultValues in request files
+
+The `defaultValues` field in a request file lets you define fallback values for variables that are specific to that request:
+
+```json
+{
+  "name": "List Users",
+  "method": "GET",
+  "url": "{{baseUrl}}/users",
+  "defaultValues": {
+    "limit": "10",
+    "page": "1"
+  }
+}
+```
+
+This is useful for pagination parameters, feature flags, or any value that has a sensible default but should remain overridable.
+
+## Runtime overrides with -v
+
+The `-v` flag accepts `key=value` pairs and can be used multiple times:
+
+```bash
+mailman run requests/get-user.json -v userId=123
+mailman run requests/get-user.json -v userId=123 -v limit=25
+```
+
+Values containing `=` are handled correctly — only the first `=` is treated as the separator:
+
+```bash
+mailman run requests/search.json -v query=foo=bar
+# resolves {{query}} to "foo=bar"
+```
+
+## Unresolved variables
+
+If a variable remains unresolved after the full priority chain is applied, Mailman prompts you for a value interactively before executing the request:
+
+```
+? Fill variable value for userId
+```
+
+This means you never need to pre-define every possible variable — Mailman will ask for anything that is missing at runtime.
+
+<Note>
+If you cancel the prompt without entering a value, the `{{variableName}}` placeholder is left as-is in the request. This typically causes the request to fail or send unexpected data to the server.
+</Note>
+
+## Environment files
+
+Secrets that should not be stored in `config.json` (which may be committed to version control) belong in `.env` files:
+
+```bash .env
+API_KEY=shared-secret
+DATABASE_URL=postgres://localhost/mydb
+```
+
+```bash .env.prod
+API_KEY=production-secret
+DATABASE_URL=postgres://prod-host/mydb
+```
+
+Mailman loads `.env` when running with the default environment (or no `-e` flag). When you pass `-e <environment>` and it differs from `defaultEnvironment`, Mailman loads `.env.<environment>` instead — not in addition to `.env`.
+
+<Tip>
+Add both `.env` and `.env.*` to your `.gitignore` to prevent committing secrets.
+</Tip>
+
+## How interpolation works internally
+
+The `interpolateObject` function in Mailman traverses the entire request object recursively:
+
+- **Strings** — the `{{variable}}` pattern is replaced using the resolved variables map.
+- **Arrays** — each item is recursively interpolated.
+- **Objects** — each value (not key) is recursively interpolated.
+- **Non-string primitives** (numbers, booleans, null) — returned as-is.
+
+This means a deeply nested body like the following is fully resolved:
+
+```json
+{
+  "body": {
+    "user": {
+      "profile": {
+        "name": "{{name}}",
+        "email": "{{email}}"
+      }
+    }
+  }
+}
+```
+
+## Tips
+
+- Use descriptive, consistent variable names (`baseUrl`, `API_KEY`, `userId`) rather than single-letter abbreviations.
+- Variable names are case-sensitive: `{{api_key}}` and `{{API_KEY}}` are different variables.
+- Use `mailman view requests/your-request.json` to see the fully resolved request before running it — useful for debugging variable resolution.
+- Group shared variables (like `baseUrl`) in `config.json` per environment, and put secrets in `.env` files.

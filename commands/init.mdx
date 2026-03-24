@@ -1,0 +1,95 @@
+---
+title: init
+description: Initialize a new mailman project with sample files.
+---
+
+The `mailman init` command scaffolds a new mailman project in the current directory. It creates a `config.json` with `dev` and `prod` environments and a `requests/` directory populated with two sample request files.
+
+## Usage
+
+```bash
+mailman init
+```
+
+## What it creates
+
+Running `mailman init` produces the following structure:
+
+```
+.
+├── config.json
+└── requests/
+    ├── get-users.json
+    └── create-user.json
+```
+
+### config.json
+
+The configuration file defines your environments and their variables. Variables are referenced in request files using the `{{variableName}}` syntax.
+
+```json
+{
+  "defaultEnvironment": "dev",
+  "environments": {
+    "dev": {
+      "variables": {
+        "baseUrl": "http://localhost:3000",
+        "exampleVariable": "dev-example-variable"
+      }
+    },
+    "prod": {
+      "variables": {
+        "baseUrl": "https://api.example.com",
+        "exampleVariable": "prod-example-variable"
+      }
+    }
+  }
+}
+```
+
+### requests/get-users.json
+
+```json
+{
+  "name": "Get Users",
+  "method": "GET",
+  "url": "{{baseUrl}}/users",
+  "headers": {
+    "Authorization": "Bearer {{API_KEY}}"
+  }
+}
+```
+
+### requests/create-user.json
+
+```json
+{
+  "name": "Create User",
+  "method": "POST",
+  "url": "{{baseUrl}}/users",
+  "headers": {
+    "Authorization": "Bearer {{API_KEY}}",
+    "Content-Type": "application/json"
+  },
+  "body": {
+    "name": "John Doe",
+    "email": "john@example.com"
+  }
+}
+```
+
+## Idempotent behavior
+
+`mailman init` is safe to run in a directory that already has a project. It skips any file that already exists and prints a warning rather than overwriting it.
+
+<Warning>
+  If `config.json` already exists in the current directory, `mailman init` will skip creating it and print a warning. Existing request files in `requests/` are similarly preserved.
+</Warning>
+
+## Next steps
+
+After initializing, run `mailman list` to confirm your requests are detected, then use `mailman run` to execute one.
+
+```bash
+mailman list
+```

@@ -1,0 +1,71 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "Mailman",
+  "projectDescription": "An open source CLI alternative to Postman for managing and executing HTTP requests from the terminal.",
+  "theme": "palm",
+  "primaryColor": "#4F46E5",
+  "lightColor": "#818CF8",
+  "darkColor": "#3730A3",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "installation", "quickstart"]
+          },
+          {
+            "group": "Commands",
+            "pages": [
+              "commands/init",
+              "commands/list",
+              "commands/new",
+              "commands/view",
+              "commands/run",
+              "commands/set-path"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/config-file",
+              "configuration/request-files",
+              "configuration/environments",
+              "configuration/variables",
+              "configuration/cookies"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/authentication",
+              "guides/variable-interpolation",
+              "guides/troubleshooting"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "JSON-based request files with {{variable}} interpolation",
+    "Multiple environment support (dev, prod, etc.)",
+    "Environment file support (.env and .env.<environment>)",
+    "Runtime variable overrides via -v flag",
+    "Interactive request selection and creation",
+    "Request previewing before execution",
+    "Bearer token authentication via headers",
+    "Cookie support with named cookie groups",
+    "Editor support for request body input"
+  ],
+  "publicApiSurface": [
+    "mailman init",
+    "mailman list",
+    "mailman new",
+    "mailman view <filepath> [-e <environment>]",
+    "mailman run [filepath] [-e <environment>] [-v key=value]",
+    "mailman set-path [path] [-c]",
+    "mailman show-path"
+  ]
+}

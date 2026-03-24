@@ -1,0 +1,94 @@
+---
+title: set-path / show-path
+sidebarTitle: set-path
+description: Set or display the default project path so mailman can find your config and requests from any directory.
+---
+
+By default, mailman looks for `config.json` and the `requests/` directory in the current working directory. `mailman set-path` lets you register a project directory globally so you can run mailman commands from anywhere without `cd`-ing into your project first.
+
+## set-path
+
+```bash
+mailman set-path [path]
+mailman set-path [path] -c
+```
+
+### Options
+
+<ParamField path="-c, --clear" type="boolean">
+  Clear the stored default project path. After clearing, mailman falls back to the current working directory.
+</ParamField>
+
+### Examples
+
+**Set the default path to a specific directory:**
+
+```bash
+mailman set-path ~/projects/my-api
+```
+
+**Set the default path to the current directory:**
+
+```bash
+mailman set-path
+```
+
+**Clear the default path:**
+
+```bash
+mailman set-path -c
+```
+
+### Validation
+
+When setting a path, mailman checks that a `config.json` file exists at the target location. If it does not, the command exits with an error:
+
+```
+No config.json found at /path/to/dir
+Run 'mailman init' in that directory first.
+```
+
+<Note>
+  Run `mailman init` inside the target directory before running `mailman set-path` if you haven't initialized a project there yet.
+</Note>
+
+---
+
+## show-path
+
+Display the currently configured default project path.
+
+```bash
+mailman show-path
+```
+
+### Output
+
+If a default path is set:
+
+```
+Default project path: /home/user/projects/my-api
+```
+
+If no default path is configured:
+
+```
+No default project path set.
+```
+
+---
+
+## Use case
+
+If you keep your mailman project in a dedicated directory (e.g. `~/api-requests`), set it as the default once:
+
+```bash
+cd ~/api-requests
+mailman set-path
+```
+
+From then on, you can run `mailman list`, `mailman run`, and all other commands from any directory and mailman will automatically use `~/api-requests` as the project root.
+
+<Tip>
+  Use `mailman show-path` any time you need to confirm which project mailman is currently pointed at.
+</Tip>

@@ -1,0 +1,136 @@
+---
+title: 'Request files'
+description: 'Define HTTP requests as JSON files and run them from the terminal.'
+---
+
+Each request is a JSON file that describes an HTTP request. By convention, request files live in a `requests/` directory alongside `config.json`, but any path works.
+
+## Schema
+
+<ParamField body="name" type="string" required>
+  Human-readable name for the request. Shown in the interactive selection list.
+</ParamField>
+
+<ParamField body="method" type="string" required>
+  HTTP method. Must be one of: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`.
+</ParamField>
+
+<ParamField body="url" type="string" required>
+  The request URL. Supports `{{variable}}` placeholders.
+</ParamField>
+
+<ParamField body="headers" type="object">
+  Key-value map of request headers. Values support `{{variable}}` placeholders.
+</ParamField>
+
+<ParamField body="defaultValues" type="object">
+  Pre-fills variables before prompting the user. If a `{{variable}}` has no value from the environment or runtime flags, `defaultValues` is checked before prompting for input. Values here can still be overridden by higher-priority sources.
+</ParamField>
+
+<ParamField body="body" type="any">
+  Request body. Can be any valid JSON value (object, array, string, etc.). Supports `{{variable}}` placeholders anywhere inside the structure.
+</ParamField>
+
+<ParamField body="cookies" type="boolean">
+  Set to `true` to inject cookies from the active environment's cookie groups into the `Cookie` header. See [Cookies](/configuration/cookies).
+</ParamField>
+
+## Supported HTTP methods
+
+| Method   | Typical use               |
+|----------|---------------------------|
+| `GET`    | Fetch a resource          |
+| `POST`   | Create a resource         |
+| `PUT`    | Replace a resource        |
+| `PATCH`  | Partially update a resource |
+| `DELETE` | Remove a resource         |
+
+## Examples
+
+<AccordionGroup>
+  <Accordion title="GET request">
+    ```json requests/get-users.json
+    {
+      "name": "Get users",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/{{apiVersion}}/users",
+      "headers": {
+        "Authorization": "Bearer {{API_KEY}}",
+        "Accept": "application/json"
+      },
+      "defaultValues": {
+        "apiVersion": "v1"
+      }
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="POST request with body">
+    ```json requests/create-user.json
+    {
+      "name": "Create user",
+      "method": "POST",
+      "url": "{{baseUrl}}/api/v1/users",
+      "headers": {
+        "Authorization": "Bearer {{API_KEY}}",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "name": "{{userName}}",
+        "email": "{{userEmail}}",
+        "role": "{{role}}"
+      },
+      "defaultValues": {
+        "role": "viewer"
+      }
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Request with cookies">
+    ```json requests/get-profile.json
+    {
+      "name": "Get profile",
+      "method": "GET",
+      "url": "{{baseUrl}}/api/v1/profile",
+      "cookies": true
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Using variables in requests
+
+Any string value in a request file can contain one or more `{{variable}}` placeholders. Mailman replaces them before sending the request.
+
+```json
+{
+  "name": "Get order",
+  "method": "GET",
+  "url": "{{baseUrl}}/orders/{{orderId}}",
+  "headers": {
+    "Authorization": "Bearer {{token}}"
+  }
+}
+```
+
+Variables in `body` are interpolated recursively, including nested objects and arrays.
+
+See [Variables](/configuration/variables) for the full resolution order and how to supply values at runtime.
+
+## Running a request
+
+```bash
+# Run with the default environment
+mailman run requests/get-users.json
+
+# Run with a specific environment
+mailman run requests/get-users.json -e prod
+
+# Override variables at runtime
+mailman run requests/get-users.json -v apiVersion=v2 -v limit=50
+```
+
+<Note>
+Run `mailman run` without arguments to open an interactive selector that lists all available request files.
+</Note>

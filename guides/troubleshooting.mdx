@@ -1,0 +1,182 @@
+---
+title: 'Troubleshooting'
+description: 'Solutions to common issues encountered when using Mailman.'
+---
+
+<AccordionGroup>
+
+  <Accordion title='"No config.json found" error'>
+    Mailman requires a `config.json` file in the project directory before running any commands.
+
+    **Solutions:**
+
+    - Run `mailman init` in your project directory to create a `config.json` and sample request files:
+      ```bash
+      mailman init
+      ```
+    - If you already have a project elsewhere, navigate to that directory first, then run your command.
+    - If you want to set a default project path so you can run Mailman from anywhere, use:
+      ```bash
+      mailman set-path
+      ```
+  </Accordion>
+
+  <Accordion title="Connection refused error">
+    A `ECONNREFUSED` error means Mailman successfully ran the request but the target server was not reachable.
+
+    **Solutions:**
+
+    - Confirm the server you are trying to reach is running.
+    - Check the `baseUrl` variable in your `config.json` for the active environment — it may be pointing to the wrong host or port:
+      ```json
+      "variables": {
+        "baseUrl": "http://localhost:3000"
+      }
+      ```
+    - If you are running against a remote environment, ensure you are using the correct `-e` flag:
+      ```bash
+      mailman run requests/get-users.json -e prod
+      ```
+  </Accordion>
+
+  <Accordion title="Variables not resolving ({{variable}} appears in output)">
+    If you see literal `{{variableName}}` strings in the request output, the variable was not resolved before the request was sent.
+
+    **Solutions:**
+
+    - Check for typos: the variable name in your request file must exactly match the key in `config.json`, `.env`, or your `-v` flag (variable names are case-sensitive).
+    - Confirm the correct environment is active. A variable defined only in `dev` will not resolve when running with `-e prod`.
+    - Run `mailman view` to preview the fully resolved request before executing it:
+      ```bash
+      mailman view requests/your-request.json
+      mailman view requests/your-request.json -e prod
+      ```
+    - Check the [variable resolution priority](/guides/variable-interpolation#priority-chain) to confirm where your variable should be defined.
+  </Accordion>
+
+  <Accordion title="Request file not found">
+    Mailman cannot locate the request file at the path you provided.
+
+    **Solutions:**
+
+    - Run `mailman list` to see all available request files in the current project:
+      ```bash
+      mailman list
+      ```
+    - Paths passed to `mailman run` should be relative to the project directory (where `config.json` lives) or absolute:
+      ```bash
+      mailman run requests/get-users.json      # relative to project dir
+      mailman run /path/to/project/requests/get-users.json  # absolute
+      ```
+    - Run `mailman run` without a path to use interactive selection instead:
+      ```bash
+      mailman run
+      ```
+  </Accordion>
+
+  <Accordion title="Wrong environment being used">
+    Mailman falls back to `defaultEnvironment` from `config.json` when no `-e` flag is passed. If you are seeing unexpected variable values, you may be running against the wrong environment.
+
+    **Solutions:**
+
+    - Explicitly pass the environment with the `-e` flag:
+      ```bash
+      mailman run requests/get-users.json -e prod
+      ```
+    - Check the `defaultEnvironment` field in your `config.json` and update it if needed:
+      ```json
+      {
+        "defaultEnvironment": "dev",
+        ...
+      }
+      ```
+    - Run `mailman view requests/your-request.json -e prod` to confirm which values will be used before executing.
+  </Accordion>
+
+  <Accordion title=".env file not loading">
+    If variables from your `.env` file are not being picked up, the file may not be named or placed correctly.
+
+    **Solutions:**
+
+    - The file must be named exactly `.env` (with no extension) for the base file, or `.env.<environment>` for environment-specific files (e.g., `.env.dev`, `.env.prod`).
+    - The file must be located in the project root — the same directory as `config.json`.
+    - Confirm the file contains valid `KEY=value` pairs with no extra spaces or quotes:
+      ```bash
+      API_KEY=my-secret-token
+      DEBUG=true
+      ```
+
+    <Note>
+    `.env.<environment>` is only loaded when you pass the matching `-e` flag. If you run without `-e`, only `.env` is loaded.
+    </Note>
+  </Accordion>
+
+  <Accordion title="Cookie not being sent">
+    If your request is not including cookies, there are two common causes: cookies are not enabled in the request file, or cookie groups are not defined in `config.json`.
+
+    **Solutions:**
+
+    - Ensure the request file has `"cookies": true`:
+      ```json
+      {
+        "name": "Get Profile",
+        "method": "GET",
+        "url": "{{baseUrl}}/profile",
+        "cookies": true
+      }
+      ```
+    - Verify that cookie groups are defined under the correct environment in `config.json`:
+      ```json
+      "environments": {
+        "dev": {
+          "cookies": [
+            {
+              "name": "user-session",
+              "cookies": {
+                "session_id": "abc123"
+              }
+            }
+          ]
+        }
+      }
+      ```
+    - If multiple cookie groups are defined, Mailman prompts you to select one. If you are running non-interactively, this prompt cannot be answered and the request may not proceed as expected.
+  </Accordion>
+
+  <Accordion title="Build or installation issues">
+    If `mailman` is not found after installation, or you see errors during setup, work through these steps:
+
+    <Steps>
+      <Step title="Ensure Node.js is installed">
+        Mailman requires Node.js. Verify it is installed:
+        ```bash
+        node --version
+        ```
+        If not installed, download it from [nodejs.org](https://nodejs.org).
+      </Step>
+      <Step title="Install dependencies">
+        Run `yarn install` to install all required packages:
+        ```bash
+        yarn install
+        ```
+      </Step>
+      <Step title="Build the project">
+        The build step must complete before linking:
+        ```bash
+        yarn build
+        ```
+      </Step>
+      <Step title="Link the CLI">
+        Register the `mailman` command globally:
+        ```bash
+        yarn link
+        ```
+      </Step>
+    </Steps>
+
+    <Tip>
+    If `yarn link` succeeds but `mailman` is still not found, ensure the global yarn bin directory is on your `PATH`. Run `yarn global bin` to find the directory and add it to your shell profile.
+    </Tip>
+  </Accordion>
+
+</AccordionGroup>

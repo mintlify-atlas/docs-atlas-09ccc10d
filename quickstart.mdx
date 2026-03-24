@@ -1,80 +1,201 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: 'Quickstart'
+description: 'Initialize a Mailman project, explore the generated files, and run your first HTTP request in minutes.'
+keywords: ['quickstart', 'getting started', 'mailman', 'http', 'request']
 ---
 
-## Get started in three steps
+This guide walks you through creating a Mailman project from scratch and executing your first request.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Initialize a project">
+    Navigate to the directory where you want to create your project and run:
 
-### Step 1: Set up your local environment
+    ```bash
+    mailman init
+    ```
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    You should see output like this:
 
-### Step 2: Deploy your changes
+    ```
+    Created config.json
+    Created requests/ directory
+    Created requests/get-users.json
+    Created requests/create-user.json
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    Mailman initialized successfully!
+    Run 'mailman list' to see available requests
+    ```
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    `mailman init` creates the following structure in your current directory:
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    ```
+    ./
+    ├── config.json
+    └── requests/
+        ├── get-users.json
+        └── create-user.json
+    ```
 
-### Step 3: Go live
+    <Note>
+      If `config.json` or any request file already exists, Mailman will skip creating it and leave your existing file untouched.
+    </Note>
+  </Step>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+  <Step title="Review the generated config">
+    Open `config.json` to see your project configuration. The generated file defines two environments — `dev` and `prod` — with different base URLs:
+
+    ```json config.json
+    {
+      "defaultEnvironment": "dev",
+      "environments": {
+        "dev": {
+          "variables": {
+            "baseUrl": "http://localhost:3000",
+            "exampleVariable": "dev-example-variable"
+          }
+        },
+        "prod": {
+          "variables": {
+            "baseUrl": "https://api.example.com",
+            "exampleVariable": "prod-example-variable"
+          }
+        }
+      }
+    }
+    ```
+
+    The `defaultEnvironment` field controls which environment is used when you do not pass an `-e` flag to `run` or `view`.
+
+    <Tip>
+      Edit `config.json` to replace the placeholder URLs and variables with your actual API endpoints and secrets.
+    </Tip>
+  </Step>
+
+  <Step title="Review the generated request files">
+    Two sample request files are created in the `requests/` directory.
+
+    <CodeGroup>
+
+    ```json requests/get-users.json
+    {
+      "name": "Get Users",
+      "method": "GET",
+      "url": "{{baseUrl}}/users",
+      "headers": {
+        "Authorization": "Bearer {{API_KEY}}"
+      }
+    }
+    ```
+
+    ```json requests/create-user.json
+    {
+      "name": "Create User",
+      "method": "POST",
+      "url": "{{baseUrl}}/users",
+      "headers": {
+        "Authorization": "Bearer {{API_KEY}}",
+        "Content-Type": "application/json"
+      },
+      "body": {
+        "name": "John Doe",
+        "email": "john@example.com"
+      }
+    }
+    ```
+
+    </CodeGroup>
+
+    Variables wrapped in `{{double braces}}` are resolved at runtime from your environment config, `.env` files, or inline `-v` overrides. In these samples, `{{baseUrl}}` comes from `config.json` and `{{API_KEY}}` is expected from a `.env` file or runtime override.
+
+    <Note>
+      Create a `.env` file in your project root and add `API_KEY=your-key-here` to provide the `API_KEY` variable without hardcoding it in your request files.
+    </Note>
+  </Step>
+
+  <Step title="List available requests">
+    Run `mailman list` to see all request files Mailman has discovered in the `requests/` directory:
+
+    ```bash
+    mailman list
+    ```
+
+    ```
+    Available requests:
+
+      Get Users
+      requests/get-users.json
+
+      Create User
+      requests/create-user.json
+    ```
+  </Step>
+
+  <Step title="Preview a request before running">
+    Use `mailman view` to inspect the fully resolved request — with all variables substituted — before actually sending it:
+
+    ```bash
+    mailman view requests/get-users.json
+    ```
+
+    To preview against a specific environment, pass the `-e` flag:
+
+    ```bash
+    mailman view requests/get-users.json -e prod
+    ```
+
+    The `view` command shows you the exact URL, headers, and body that would be sent. This is useful for catching misconfigured variables before making live API calls.
+  </Step>
+
+  <Step title="Run a request">
+    Execute a request by passing its file path to `mailman run`:
+
+    ```bash
+    mailman run requests/get-users.json
+    ```
+
+    To target a specific environment:
+
+    ```bash
+    mailman run requests/get-users.json -e prod
+    ```
+
+    To override individual variables at runtime without editing any files:
+
+    ```bash
+    mailman run requests/get-users.json -v API_KEY=my-secret-key
+    ```
+
+    You can pass `-v` multiple times to override several variables at once:
+
+    ```bash
+    mailman run requests/get-users.json -e prod -v API_KEY=my-secret-key -v limit=25
+    ```
+
+    <Tip>
+      Run `mailman run` with no arguments to get an interactive prompt that lets you select from your available requests or create a new one.
+    </Tip>
+
+    <Warning>
+      If a `{{variable}}` in your request cannot be resolved from any source (environment config, `.env` files, or `-v` flags), Mailman will prompt you to enter the value interactively before sending the request.
+    </Warning>
+  </Step>
+</Steps>
+
+## Variable resolution order
+
+When Mailman resolves a `{{variable}}` in a request, it checks the following sources in order. The first match wins:
+
+| Priority | Source |
+|----------|--------|
+| 1 (highest) | `-v` runtime flags |
+| 2 | `.env` or `.env.<environment>` file (one per run, based on active environment) |
+| 3 | `defaultValues` in the request file |
+| 4 (lowest) | `environments.<env>.variables` in `config.json` |
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
+Now that you have Mailman running, you can:
 
-<CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+- Create new request files with `mailman new` for an interactive creation flow
+- Add cookie groups to `config.json` for authenticated sessions
+- Set a default project path with `mailman set-path` so you can run commands from anywhere

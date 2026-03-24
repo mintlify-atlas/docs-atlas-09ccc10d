@@ -1,0 +1,75 @@
+---
+title: "Introduction"
+description: "Mailman is an open source CLI alternative to Postman for managing and executing HTTP requests from the terminal."
+---
+
+# Mailman
+
+Mailman brings the power of API testing to your terminal. Define your HTTP requests as JSON files, manage multiple environments, and run requests with a single command — no GUI required.
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install Mailman and get it running on your machine
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Initialize a project and make your first request in minutes
+  </Card>
+  <Card title="Command Reference" icon="terminal" href="/commands/init">
+    Explore all available CLI commands and options
+  </Card>
+  <Card title="Configuration" icon="gear" href="/configuration/config-file">
+    Set up environments, variables, and request files
+  </Card>
+</CardGroup>
+
+## What is Mailman?
+
+Mailman is a command-line tool that lets you define, organize, and execute HTTP requests without leaving your terminal. It uses simple JSON files to describe requests and supports environment-based configuration, variable interpolation, and cookie management.
+
+If you've used Postman or Insomnia, Mailman gives you the same workflow — collections of saved requests, environment switching, variable injection — but as a lightweight CLI that fits naturally into your development workflow.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="JSON request files" icon="file-code">
+    Define requests as JSON files with method, URL, headers, and body. Store them in version control alongside your code.
+  </Card>
+  <Card title="Variable interpolation" icon="brackets-curly">
+    Use `{{variable}}` syntax in any request field. Variables resolve from environments, `.env` files, or runtime flags.
+  </Card>
+  <Card title="Multiple environments" icon="layer-group">
+    Switch between `dev`, `prod`, or any custom environment with the `-e` flag. Each environment has its own variables and cookies.
+  </Card>
+  <Card title="Interactive mode" icon="list-check">
+    Run `mailman run` without arguments to interactively select or create a request from your saved collection.
+  </Card>
+  <Card title="Request preview" icon="eye">
+    Use `mailman view` to preview the fully resolved request — with all variables filled in — before actually sending it.
+  </Card>
+  <Card title="Cookie support" icon="cookie">
+    Define named cookie groups per environment and automatically inject them into requests that need session authentication.
+  </Card>
+</CardGroup>
+
+## How it works
+
+Mailman reads a `config.json` file in your project directory that defines your environments and their variables. Request files live in a `requests/` directory. When you run a request, Mailman:
+
+1. Loads the request file and configuration
+2. Resolves all `{{variable}}` placeholders using the variable priority chain
+3. Prompts for any remaining unfilled variables
+4. Executes the HTTP request via axios
+5. Displays the response status, headers, and body
+
+## Variable resolution order
+
+Variables are resolved with the following priority (highest to lowest):
+
+1. Runtime `-v` arguments passed on the command line
+2. `.env` or `.env.<environment>` file — one is loaded per run based on the active environment
+3. Request `defaultValues` field
+4. Environment variables in `config.json`
+
+<Note>
+  Unfilled variables that remain after all sources are checked will prompt you for input before the request is sent.
+</Note>

@@ -1,0 +1,42 @@
+---
+title: list
+description: List all available requests in the requests/ directory.
+---
+
+The `mailman list` command scans the `requests/` directory and prints the name and file path of every request file it finds.
+
+## Usage
+
+```bash
+mailman list
+```
+
+## Output
+
+Each request is displayed with its human-readable name (from the `name` field in the JSON file) and its relative file path.
+
+```
+Available requests:
+
+  Get Users
+  requests/get-users.json
+
+  Create User
+  requests/create-user.json
+```
+
+## Prerequisites
+
+`mailman list` requires a `config.json` in the current directory (or in the configured default project path). If no config is found, the command exits with an error.
+
+<Note>
+  Run `mailman init` first if you haven't set up a project yet, or run `mailman set-path` to point mailman at an existing project.
+</Note>
+
+## Empty directory
+
+If the `requests/` directory exists but contains no request files, `mailman list` prints:
+
+```
+No requests found in requests/ directory.
+```

@@ -1,0 +1,101 @@
+---
+title: 'Variables'
+description: 'Use {{variable}} placeholders in requests and supply values from environments, .env files, or the command line.'
+---
+
+Variables let you write request files once and run them against any environment or with any set of values. Any string field in a request file — URL, headers, body — can contain one or more `{{variable}}` placeholders.
+
+## Syntax
+
+Wrap a variable name in double curly braces:
+
+```
+{{variableName}}
+```
+
+Variable names must contain only word characters (`\w+`): letters, digits, and underscores.
+
+## Where variables can be used
+
+Variables are interpolated recursively throughout the entire request file:
+
+- **URL** — `"url": "{{baseUrl}}/users/{{userId}}"`
+- **Headers** — `"Authorization": "Bearer {{token}}"`
+- **Body** — any string value inside the body object, including deeply nested fields
+- **defaultValues** — values here may themselves reference other variables in special workflows
+
+```json
+{
+  "name": "Update user",
+  "method": "PATCH",
+  "url": "{{baseUrl}}/users/{{userId}}",
+  "headers": {
+    "Authorization": "Bearer {{token}}",
+    "X-Request-ID": "{{requestId}}"
+  },
+  "body": {
+    "email": "{{newEmail}}",
+    "metadata": {
+      "updatedBy": "{{callerName}}"
+    }
+  }
+}
+```
+
+## Variable priority
+
+When the same variable is defined in multiple sources, Mailman uses this resolution order (highest priority first):
+
+| Priority | Source | How to set |
+|----------|--------|------------|
+| 1 | Runtime `-v` arguments | `mailman run req.json -v key=value` |
+| 2 | `.env` or `.env.<environment>` file | One file is loaded per run depending on the active environment |
+| 3 | Request `defaultValues` | `"defaultValues"` field in the request file |
+| 4 | `config.json` environment variables | `environments.<env>.variables` |
+
+<Note>
+Only one `.env` file is loaded per run. With the default environment, `.env` is used. When `-e` specifies a non-default environment, `.env.<environment>` is loaded instead. See [Environments](/configuration/environments#environment-files) for details.
+</Note>
+
+## Runtime overrides with `-v`
+
+Supply or override individual variables without changing any files:
+
+```bash
+mailman run requests/get-user.json -v userId=42
+```
+
+Pass `-v` multiple times to set several variables:
+
+```bash
+mailman run requests/create-user.json -v name=Alice -v role=admin -v token=abc123
+```
+
+<Tip>
+Runtime overrides are useful for one-off requests or scripted workflows where you need a different value each run.
+</Tip>
+
+## Unfilled variables
+
+If a `{{variable}}` placeholder has no value after all sources have been checked, Mailman prompts you to type a value before the request is sent:
+
+```
+? Fill variable value for userId
+```
+
+This is driven by the `findUnfilledVariables` function, which scans the entire interpolated request structure for any remaining `{{...}}` patterns and collects each unique variable name. Each unfilled variable is prompted once, even if it appears multiple times in the request.
+
+<Note>
+Use `defaultValues` in your request file to pre-fill variables with sensible defaults so you are prompted less often during development.
+</Note>
+
+## How interpolation works
+
+Mailman walks the entire request object recursively:
+
+- For **strings**, it replaces every `{{name}}` with the corresponding value from the merged variable map.
+- For **objects**, it recurses into every value.
+- For **arrays**, it recurses into every element.
+- **Non-string primitives** (numbers, booleans, null) are passed through unchanged.
+
+If a key is present in the variable map, the placeholder is replaced. If not, the placeholder is left as-is and later flagged as unfilled.

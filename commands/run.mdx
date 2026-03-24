@@ -1,0 +1,131 @@
+---
+title: run
+description: Execute an HTTP request and display the response.
+---
+
+The `mailman run` command is the primary command in mailman. It resolves variables, sends the HTTP request, and prints the status code, response time, headers, and body.
+
+## Usage
+
+```bash
+mailman run [filepath]
+mailman run [filepath] -e <environment>
+mailman run [filepath] -v <key=value>
+```
+
+## Options
+
+<ParamField path="-e, --env" type="string">
+  The environment to use for variable resolution. Defaults to the `defaultEnvironment` in `config.json`.
+</ParamField>
+
+<ParamField path="-v, --var" type="key=value">
+  Override or supply a variable at runtime. Can be specified multiple times.
+</ParamField>
+
+## Running a specific request
+
+Pass the path to a request file to run it directly:
+
+```bash
+mailman run requests/get-users.json
+```
+
+**With an environment:**
+
+```bash
+mailman run requests/get-users.json -e prod
+```
+
+**With runtime variable overrides:**
+
+```bash
+mailman run requests/get-users.json -v id=123 -v userId=456
+```
+
+Variables provided via `-v` take precedence over environment variables and values loaded from `.env` files.
+
+## Interactive mode
+
+Running `mailman run` without a filepath opens an interactive selector listing every request in the `requests/` directory:
+
+```bash
+mailman run
+```
+
+```
+? Select a request to run
+  Run new request
+  Get Users          requests/get-users.json
+  Create User        requests/create-user.json
+```
+
+Choosing **Run new request** launches the same interactive prompt flow used by `mailman new`, letting you construct and immediately execute a one-off request without saving a file.
+
+## Unfilled variables
+
+If any `{{variable}}` placeholders remain unresolved after environment variables and `-v` overrides are applied, mailman prompts you to supply values at runtime before sending the request.
+
+```
+? Enter value for API_KEY: ›
+```
+
+<Tip>
+  Add commonly needed variables to your environment's `variables` block in `config.json`, or store secrets in a `.env` file at the project root to avoid being prompted on every run.
+</Tip>
+
+## Environment files
+
+Mailman automatically loads a `.env` file from the project root. When the `-e` flag is used and the selected environment is not the default, it looks for `.env.<environment>` instead (e.g. `.env.prod`).
+
+## Example terminal output
+
+```
+Running: Get Users
+Environment: prod
+GET https://api.example.com/users
+
+Status: 200 OK
+Time: 142ms
+
+Response Headers:
+  content-type: application/json; charset=utf-8
+  content-length: 248
+
+Response Body:
+[
+  {
+    "id": 1,
+    "name": "Alice"
+  },
+  {
+    "id": 2,
+    "name": "Bob"
+  }
+]
+```
+
+The status line is color-coded:
+
+| Status range | Color  |
+| ------------ | ------ |
+| 2xx          | Green  |
+| 3xx          | Yellow |
+| 4xx / 5xx    | Red    |
+
+## Error handling
+
+When the request cannot be sent, mailman prints a descriptive error and exits with a non-zero code.
+
+| Condition          | Message                                  |
+| ------------------ | ---------------------------------------- |
+| Server not running | `Connection refused. Is the server running?` |
+| Other network error | `Request failed: <message>`             |
+
+<Warning>
+  A 4xx or 5xx HTTP response is **not** treated as an error — mailman displays the response normally. Only network-level failures (like a refused connection) cause a non-zero exit.
+</Warning>
+
+## Prerequisites
+
+A `config.json` must exist in the current directory or default project path. Run `mailman init` to create one.

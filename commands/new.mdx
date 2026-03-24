@@ -1,0 +1,68 @@
+---
+title: new
+description: Create a new request file interactively.
+---
+
+The `mailman new` command guides you through building a request file with an interactive prompt sequence. The resulting JSON file is saved to the directory you choose.
+
+## Usage
+
+```bash
+mailman new
+```
+
+## Interactive flow
+
+<Steps>
+  <Step title="Select a directory">
+    You are shown a list of directories in your project. Choose where the new request file should be saved.
+  </Step>
+  <Step title="Select HTTP method">
+    Pick from the list of supported HTTP methods: `GET`, `POST`, `PUT`, `PATCH`, `DELETE`.
+  </Step>
+  <Step title="Enter the request URL">
+    Type the request URL. You can use `{{variableName}}` placeholders for values defined in `config.json`.
+
+    ```
+    Enter request url: {{baseUrl}}/users/{{id}}
+    ```
+  </Step>
+  <Step title="Add headers">
+    Add headers one key-value pair at a time. Enter the header key, then its value. Type `q` for either prompt to stop adding headers.
+
+    ```
+    Enter header key or press q to finish: Authorization
+    Enter header value or press q to finish: Bearer {{API_KEY}}
+    Enter header key or press q to finish: q
+    ```
+  </Step>
+  <Step title="Add a request body">
+    You are asked whether you want to open an editor for the request body. If you confirm, your `$EDITOR` (defaulting to `vim`) opens a temporary JSON file. Save and close the editor to continue. If you decline, the body is left empty.
+  </Step>
+  <Step title="Enter a filename">
+    Provide a filename for the new request file (e.g. `get-user-by-id.json`).
+  </Step>
+</Steps>
+
+## Saved file
+
+The file is saved to the directory you selected in the first step, relative to the project root. For example, selecting `requests/` and naming the file `get-user-by-id.json` produces:
+
+```json
+{
+  "name": "Custom request",
+  "method": "GET",
+  "url": "{{baseUrl}}/users/{{id}}",
+  "headers": {
+    "Authorization": "Bearer {{API_KEY}}"
+  }
+}
+```
+
+<Tip>
+  The `name` field defaults to `"Custom request"`. Edit it to give your request a descriptive label — this name appears in `mailman list` and in the interactive selector when running `mailman run`.
+</Tip>
+
+## Prerequisites
+
+A `config.json` must exist in the current directory or default project path before running `mailman new`. Run `mailman init` to create one.

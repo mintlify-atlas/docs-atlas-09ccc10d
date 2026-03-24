@@ -1,0 +1,167 @@
+---
+title: 'Cookies'
+description: 'Inject named cookie groups into requests from your environment configuration.'
+---
+
+Mailman supports attaching cookies to requests through named cookie groups defined in `config.json`. This lets you switch between different sessions or authentication states without editing request files.
+
+## Enabling cookies in a request
+
+Set `"cookies": true` in a request file to enable cookie injection:
+
+```json requests/get-profile.json
+{
+  "name": "Get profile",
+  "method": "GET",
+  "url": "{{baseUrl}}/api/v1/profile",
+  "cookies": true
+}
+```
+
+When this flag is present, Mailman reads the cookie groups from the active environment and injects the selected group as a `Cookie` header.
+
+## Defining cookie groups
+
+Cookie groups are defined per environment in `config.json` under `environments.<env>.cookies`:
+
+```json config.json
+{
+  "defaultEnvironment": "dev",
+  "environments": {
+    "dev": {
+      "variables": {
+        "baseUrl": "http://localhost:3000"
+      },
+      "cookies": [
+        {
+          "name": "user-session",
+          "cookies": {
+            "session_id": "abc123",
+            "csrf_token": "xyz789"
+          }
+        },
+        {
+          "name": "admin-session",
+          "cookies": {
+            "session_id": "admin456",
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "prod": {
+      "variables": {
+        "baseUrl": "https://api.example.com"
+      },
+      "cookies": [
+        {
+          "name": "prod-session",
+          "cookies": {
+            "session_id": "prod-secret",
+            "csrf_token": "prod-csrf"
+          }
+        }
+      ]
+    }
+  }
+}
+```
+
+### CookieGroup schema
+
+<ParamField body="name" type="string" required>
+  Display name for the cookie group. Shown in the selection prompt when multiple groups are defined.
+</ParamField>
+
+<ParamField body="cookies" type="object" required>
+  A map of cookie names to cookie values. All entries are serialized into a single `Cookie` header.
+</ParamField>
+
+## Single vs multiple cookie groups
+
+The behavior at runtime depends on how many cookie groups are defined in the active environment:
+
+| Groups defined | Behavior |
+|---------------|----------|
+| 1 | Used automatically — no prompt shown |
+| 2 or more | Interactive prompt to select one group |
+| 0 or none | Cookie injection is skipped |
+
+When prompted, the group `name` values are shown as choices:
+
+```
+? select cookie
+  user-session
+> admin-session
+```
+
+## How cookies are added to the request
+
+The selected cookie group's entries are serialized into the standard `Cookie` header format:
+
+```
+Cookie: session_id=abc123; csrf_token=xyz789
+```
+
+If the request already has a `headers` object, the `Cookie` key is added to it. If no `headers` object exists, one is created automatically.
+
+<Warning>
+If cookies are enabled in the request but the active environment defines no cookie groups, cookie injection is silently skipped and no `Cookie` header is added.
+</Warning>
+
+## Full example
+
+This example shows a complete setup with two environments, each with its own cookie groups, and a request that uses cookie injection.
+
+```json config.json
+{
+  "defaultEnvironment": "dev",
+  "environments": {
+    "dev": {
+      "variables": {
+        "baseUrl": "http://localhost:3000"
+      },
+      "cookies": [
+        {
+          "name": "user-session",
+          "cookies": {
+            "session_id": "dev-user-123",
+            "csrf_token": "dev-csrf-abc"
+          }
+        }
+      ]
+    },
+    "prod": {
+      "variables": {
+        "baseUrl": "https://api.example.com"
+      },
+      "cookies": [
+        {
+          "name": "user-session",
+          "cookies": {
+            "session_id": "prod-user-456",
+            "csrf_token": "prod-csrf-xyz"
+          }
+        }
+      ]
+    }
+  }
+}
+```
+
+```json requests/get-dashboard.json
+{
+  "name": "Get dashboard",
+  "method": "GET",
+  "url": "{{baseUrl}}/dashboard",
+  "cookies": true
+}
+```
+
+```bash
+# Dev: uses dev-user-123 session automatically (only one group)
+mailman run requests/get-dashboard.json
+
+# Prod: uses prod-user-456 session automatically (only one group)
+mailman run requests/get-dashboard.json -e prod
+```

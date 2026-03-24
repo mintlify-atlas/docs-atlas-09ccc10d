@@ -1,0 +1,123 @@
+---
+title: 'Installation'
+description: 'Install Mailman CLI on your machine and verify it is working.'
+keywords: ['installation', 'setup', 'yarn', 'node', 'mailman']
+---
+
+Mailman is a CLI tool for managing and executing HTTP requests from the terminal. It is distributed as a Node.js package and requires a one-time build step before use.
+
+## Prerequisites
+
+Before installing Mailman, make sure you have the following installed:
+
+- **Node.js** v16 or higher
+- **yarn** package manager
+
+<Note>
+  You can check your versions by running `node --version` and `yarn --version`. If you need to install Node.js, visit [nodejs.org](https://nodejs.org). To install yarn, run `npm install -g yarn`.
+</Note>
+
+## Install Mailman
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone the Mailman source repository to your local machine.
+
+    ```bash
+    git clone https://github.com/yangleyland/mailman.git
+    cd mailman
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    Install all required Node.js dependencies using yarn.
+
+    ```bash
+    yarn install
+    ```
+  </Step>
+
+  <Step title="Build the project">
+    Compile the TypeScript source to JavaScript in the `dist/` directory.
+
+    ```bash
+    yarn build
+    ```
+  </Step>
+
+  <Step title="Link the binary globally">
+    Register the `mailman` command globally on your system using yarn's link feature.
+
+    ```bash
+    yarn link
+    ```
+
+    This makes the `mailman` binary available in your `PATH` without needing to reference the full path to the compiled output.
+  </Step>
+</Steps>
+
+## Verify installation
+
+Confirm that Mailman is installed and accessible by running either of the following commands:
+
+<CodeGroup>
+
+```bash Check version
+mailman --version
+```
+
+```bash Show help
+mailman --help
+```
+
+</CodeGroup>
+
+You should see output similar to:
+
+```
+Usage: mailman [options] [command]
+
+A CLI clone of Postman for managing HTTP requests
+
+Options:
+  -V, --version      output the version number
+  -h, --help         display help for command
+
+Commands:
+  init               Initialize a new mailman project with sample files
+  list               List all available requests
+  new                Create a new request file
+  view <filepath>    View the resolved request that will be made
+  run [filepath]     Run a request (prompts for selection if no filepath given)
+  set-path [path]    Set the default project path for mailman
+  show-path          Show the current default project path
+  help [command]     display help for command
+```
+
+<Tip>
+  If the `mailman` command is not found after linking, ensure your yarn global bin directory is on your `PATH`. You can find the directory by running `yarn global bin`.
+</Tip>
+
+## Set a default project path
+
+If you work with a single Mailman project most of the time, you can configure a default project path so you do not need to navigate to the directory before running commands.
+
+```bash
+mailman set-path /path/to/your/project
+```
+
+To view the currently configured default path:
+
+```bash
+mailman show-path
+```
+
+To clear the default path:
+
+```bash
+mailman set-path --clear
+```
+
+<Warning>
+  Mailman looks for `config.json` and the `requests/` directory relative to the project path. Make sure the path you set points to the root of an initialized Mailman project.
+</Warning>

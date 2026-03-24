@@ -1,0 +1,88 @@
+---
+title: 'Environments'
+description: 'Manage multiple environments with separate variables, cookies, and .env files.'
+---
+
+Environments let you keep separate configuration for different deployment targets — for example `dev`, `staging`, and `prod` — without changing your request files.
+
+## Defining environments
+
+Environments are defined in `config.json` under the `environments` key. Each environment has its own `variables` map and an optional `cookies` list.
+
+```json config.json
+{
+  "defaultEnvironment": "dev",
+  "environments": {
+    "dev": {
+      "variables": {
+        "baseUrl": "http://localhost:3000"
+      }
+    },
+    "prod": {
+      "variables": {
+        "baseUrl": "https://api.example.com"
+      }
+    }
+  }
+}
+```
+
+## Default environment
+
+The `defaultEnvironment` field sets the environment used when no `-e` flag is provided.
+
+```bash
+# Uses the defaultEnvironment from config.json
+mailman run requests/get-users.json
+```
+
+## Switching environments
+
+Pass the `-e` flag to select a different environment at runtime.
+
+```bash
+mailman run requests/get-users.json -e prod
+mailman view requests/get-users.json -e staging
+```
+
+<Warning>
+Mailman throws an error if the environment name passed to `-e` does not exist in `config.json`.
+</Warning>
+
+## Environment files
+
+In addition to `config.json`, Mailman loads a single `.env` file from the project directory when running a request. Which file is loaded depends on which environment is active:
+
+| Condition | File loaded |
+|------|-------|
+| No `-e` flag, or `-e` matches `defaultEnvironment` | `.env` |
+| `-e` specifies a non-default environment | `.env.<environment>` (e.g. `.env.prod`) |
+
+<Note>
+Only one `.env` file is loaded per run. When you use `-e prod` (and `prod` is not your default), `.env.prod` is loaded instead of `.env` — not in addition to it.
+</Note>
+
+```bash .env
+API_KEY=dev-token-abc123
+DEBUG=true
+```
+
+```bash .env.prod
+API_KEY=production-token-xyz789
+DEBUG=false
+```
+
+<Tip>
+Place environment-specific secrets in `.env.<environment>` files and add them to `.gitignore`. Keep only non-sensitive defaults in your base `.env` file.
+</Tip>
+
+## Variable priority
+
+When the same variable is defined in multiple places, Mailman resolves it using this order (highest priority first):
+
+1. Runtime `-v` arguments
+2. `.env` or `.env.<environment>` file (only one is loaded per run)
+3. Request `defaultValues`
+4. Environment variables from `config.json`
+
+See [Variables](/configuration/variables) for a full explanation of each level.

@@ -1,0 +1,73 @@
+---
+title: view
+description: Preview the fully resolved request before execution.
+---
+
+The `mailman view` command resolves all `{{variable}}` placeholders in a request file using the selected environment's variables, then prints the resolved request without sending it. Use this to verify what mailman will actually send before running it.
+
+## Usage
+
+```bash
+mailman view <filepath>
+mailman view <filepath> -e <environment>
+```
+
+## Options
+
+<ParamField path="-e, --env" type="string">
+  The environment to use for variable resolution. Defaults to the `defaultEnvironment` set in `config.json`.
+</ParamField>
+
+## Examples
+
+**Preview using the default environment:**
+
+```bash
+mailman view requests/get-users.json
+```
+
+**Preview using the `prod` environment:**
+
+```bash
+mailman view requests/get-users.json -e prod
+```
+
+## Example output
+
+Given `requests/get-users.json`:
+
+```json
+{
+  "name": "Get Users",
+  "method": "GET",
+  "url": "{{baseUrl}}/users",
+  "headers": {
+    "Authorization": "Bearer {{API_KEY}}"
+  }
+}
+```
+
+Running `mailman view requests/get-users.json -e prod` produces:
+
+```
+Request: Get Users
+Environment: prod
+
+Method: GET
+URL: https://api.example.com/users
+
+Headers:
+  Authorization: Bearer {{API_KEY}}
+```
+
+## Variable resolution
+
+Variables defined in the chosen environment's `variables` block in `config.json` are substituted into the URL, headers, and body. If a placeholder has no matching variable — such as `{{API_KEY}}` above — it is left as-is in the output.
+
+<Note>
+  Unresolved placeholders shown by `mailman view` will trigger an interactive prompt when you run the request with `mailman run`.
+</Note>
+
+## Prerequisites
+
+A `config.json` must exist in the current directory or default project path. Run `mailman init` to create one.

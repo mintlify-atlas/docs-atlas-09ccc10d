@@ -1,0 +1,102 @@
+---
+title: 'Config file'
+description: 'Configure Mailman with a config.json file at your project root.'
+---
+
+Mailman reads a `config.json` file to define environments, variables, and cookie groups. This file is the central configuration for your project.
+
+## File location
+
+Mailman searches for `config.json` starting from the current directory and walking up the directory tree. If no file is found, it falls back to the path set with `mailman set-path`.
+
+<Tip>
+Run `mailman init` in your project directory to generate a `config.json` with sample environments and request files.
+</Tip>
+
+## Schema
+
+<ParamField body="defaultEnvironment" type="string" required>
+  The environment to use when no `-e` flag is passed. Must match a key in `environments`.
+</ParamField>
+
+<ParamField body="environments" type="object" required>
+  A map of environment names to environment objects. Each key is the environment name (e.g. `"dev"`, `"prod"`).
+
+  <Expandable title="Environment properties">
+    <ParamField body="variables" type="object" required>
+      Key-value pairs of variable names and their values. These are available for `{{variable}}` interpolation in request files.
+    </ParamField>
+
+    <ParamField body="cookies" type="object[]">
+      A list of named cookie groups available to requests that have `"cookies": true`. See [Cookies](/configuration/cookies) for details.
+
+      <Expandable title="CookieGroup properties">
+        <ParamField body="name" type="string" required>
+          Display name for the cookie group. Shown in the selection prompt when multiple groups exist.
+        </ParamField>
+
+        <ParamField body="cookies" type="object" required>
+          A map of cookie names to cookie values.
+        </ParamField>
+      </Expandable>
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+## Example
+
+```json config.json
+{
+  "defaultEnvironment": "dev",
+  "environments": {
+    "dev": {
+      "variables": {
+        "baseUrl": "http://localhost:3000",
+        "apiVersion": "v1"
+      },
+      "cookies": [
+        {
+          "name": "user-session",
+          "cookies": {
+            "session_id": "abc123",
+            "csrf_token": "xyz789"
+          }
+        },
+        {
+          "name": "admin-session",
+          "cookies": {
+            "session_id": "admin456",
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "prod": {
+      "variables": {
+        "baseUrl": "https://api.example.com",
+        "apiVersion": "v1"
+      },
+      "cookies": [
+        {
+          "name": "prod-session",
+          "cookies": {
+            "session_id": "prod-secret",
+            "csrf_token": "prod-csrf"
+          }
+        }
+      ]
+    }
+  }
+}
+```
+
+## How the config file is found
+
+Mailman uses the following lookup order:
+
+1. Walk up the directory tree from the current working directory, checking each directory for `config.json`.
+2. If still not found, check the path previously registered with `mailman set-path`.
+
+<Note>
+The directory containing `config.json` is also used as the base path for resolving request files.
+</Note>
